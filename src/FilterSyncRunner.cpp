@@ -116,7 +116,7 @@ bool FilterSyncRunner::failed() const
 bool FilterSyncRunner::aborted() const
 {
   float value;
-  cimg_pragma_openmp(atomic read)
+  gmic_atomic_read
   value = _gmicAbort;
   return value;
 }
@@ -124,7 +124,7 @@ bool FilterSyncRunner::aborted() const
 float FilterSyncRunner::progress() const
 {
   float value;
-  cimg_pragma_openmp(atomic read)
+  gmic_atomic_read
   value = _gmicProgress;
   return value;
 }
@@ -143,7 +143,7 @@ void FilterSyncRunner::setLogSuffix(const QString & text)
 
 void FilterSyncRunner::abortGmic()
 {
-  cimg_pragma_openmp(atomic write)
+  gmic_atomic_write
   _gmicAbort = true;
 }
 
@@ -165,9 +165,9 @@ void FilterSyncRunner::run()
     fullCommandLine = commandFromOutputMessageMode(Settings::outputMessageMode());
     appendWithSpace(fullCommandLine, _command);
     appendWithSpace(fullCommandLine, _arguments);
-    cimg_pragma_openmp(atomic write)
+    gmic_atomic_write
     _gmicAbort = false;
-    cimg_pragma_openmp(atomic write)
+    gmic_atomic_write
     _gmicProgress = -1;
     Logger::log(fullCommandLine, _logSuffix, true);
     const QByteArray environment = _environment.toLocal8Bit(); // Must outlive the construction of the interpreter
