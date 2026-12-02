@@ -549,7 +549,7 @@ void GmicProcessor::updateImageNames(gmic_list<char> & imageNames)
   const double xFactor = _filterContext.positionStringCorrection.xFactor / static_cast<double>(maxWidth);
   const double yFactor = _filterContext.positionStringCorrection.yFactor / static_cast<double>(maxHeight);
   // Compiled only once (a QRegularExpression can safely be used concurrently through const methods)
-  static const QRegularExpression re(QStringLiteral("pos\\((\\d*)([^0-9]*)(\\d*)\\)"));
+  static const QRegularExpression re(QStringLiteral("pos\\((-?\\d*)([^0-9]*)(\\d*)\\)"));
   for (size_t i = 0; i < imageNames.size(); ++i) {
     gmic_image<char> & name = imageNames[i];
     if (!name.data() || !name.size()) {
