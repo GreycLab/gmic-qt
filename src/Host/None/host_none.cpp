@@ -573,10 +573,14 @@ int main(int argc, char * argv[])
         if (reapplyFirst && !firstLaunch) {
           parameters = GmicQt::lastAppliedFilterRunParameters(GmicQt::ReturnedRunParametersFlag::BeforeFilterExecution);
         }
-        int status = GmicQt::run(uiMode, parameters, disabledInputModes, disabledOutputModes);
+        bool dialogAccepted = false;
+        int status = GmicQt::run(uiMode, parameters, disabledInputModes, disabledOutputModes, &dialogAccepted);
         if (status) {
           std::cerr << "GmicQt::launchPlugin() returned status " << status << std::endl;
           return status;
+        }
+        if (reapplyFirst && firstLaunch && !dialogAccepted) {
+          break;
         }
         firstLaunch = false;
       } else {
