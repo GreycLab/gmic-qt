@@ -310,6 +310,7 @@ void AbstractParameter::setVisibilityState(AbstractParameter::VisibilityState st
       }
     }
   }
+  _visibilityApplied = true;
 }
 
 AbstractParameter::VisibilityState AbstractParameter::visibilityState() const
