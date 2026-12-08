@@ -274,15 +274,19 @@ void PointParameter::updateView()
 void PointParameter::reset()
 {
   _position = _defaultPosition;
-  enableNotifications(false);
+  _removed = _defaultRemovedStatus;
+  disconnectSpinboxes();
   if (_spinBoxX && _spinBoxY) {
     _spinBoxX->setValue(_defaultPosition.x());
     _spinBoxY->setValue(_defaultPosition.y());
   }
-  if (_removeButton && _removable) {
-    _removeButton->setChecked((_removed = _defaultRemovedStatus));
+  if (_removable) {
+    setRemoved(_defaultRemovedStatus);
+    if (_removeButton) {
+      _removeButton->setChecked(_defaultRemovedStatus);
+    }
   }
-  enableNotifications(true);
+  connectSpinboxes();
 }
 
 void PointParameter::randomize()
