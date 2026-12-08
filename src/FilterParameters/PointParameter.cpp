@@ -212,6 +212,9 @@ QString PointParameter::value() const
 
 QString PointParameter::defaultValue() const
 {
+  if (_defaultRemovedStatus) {
+    return "nan,nan";
+  }
   return QString("%1,%2").arg(_defaultPosition.x()).arg(_defaultPosition.y());
 }
 
@@ -347,7 +350,7 @@ bool PointParameter::initFromText(const QString & filterName, const char * text,
 
   _defaultPosition.setX(static_cast<qreal>(x));
   _defaultPosition.setY(static_cast<qreal>(y));
-  _removed = _defaultRemovedStatus = (xNaN || yNaN);
+  _removed = _defaultRemovedStatus = false;
 
   if (params.size() >= 3) {
     int removable = params[2].toInt(&ok);
@@ -359,7 +362,7 @@ bool PointParameter::initFromText(const QString & filterName, const char * text,
       _removable = _removed = _defaultRemovedStatus = true;
       break;
     case 0:
-      _removable = _removed = false;
+      _removable = _removed = _defaultRemovedStatus = false;
       break;
     case 1:
       _removable = true;
