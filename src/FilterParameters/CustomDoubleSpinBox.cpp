@@ -104,6 +104,12 @@ void CustomDoubleSpinBox::keyPressEvent(QKeyEvent * event)
   QDoubleSpinBox::keyPressEvent(event);
 }
 
+void CustomDoubleSpinBox::stepBy(int steps)
+{
+  _unfinishedKeyboardEditing = false;
+  QDoubleSpinBox::stepBy(steps);
+}
+
 int CustomDoubleSpinBox::integerPartDigitCount(float value)
 {
   if (!std::isfinite(value)) {

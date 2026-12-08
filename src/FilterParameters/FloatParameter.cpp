@@ -88,6 +88,7 @@ void FloatParameter::setWidgetsValue(const float value)
   }
   disconnectSliderSpinBox();
   _slider->setValue(sliderPositionFromValue(value));
+  _spinBox->clearUnfinishedKeyboardEditing();
   _spinBox->setValue(static_cast<double>(value));
   connectSliderSpinBox();
 }
@@ -228,6 +229,7 @@ void FloatParameter::onSliderMoved(int position)
 {
   const float fValue = valueFromSliderPosition(position);
   if (_spinBox && (fValue != _value)) {
+    _spinBox->clearUnfinishedKeyboardEditing();
     _spinBox->setValue(_value = fValue);
   }
 }
@@ -236,6 +238,7 @@ void FloatParameter::onSliderValueChanged(int position)
 {
   const float fValue = valueFromSliderPosition(position);
   if (_spinBox && (fValue != _value)) {
+    _spinBox->clearUnfinishedKeyboardEditing();
     _spinBox->setValue(_value = fValue);
   }
 }

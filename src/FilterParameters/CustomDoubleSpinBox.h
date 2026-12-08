@@ -40,6 +40,8 @@ public:
   ~CustomDoubleSpinBox() override;
   QString textFromValue(double value) const override;
   inline bool unfinishedKeyboardEditing() const;
+  inline void clearUnfinishedKeyboardEditing() { _unfinishedKeyboardEditing = false; }
+  void stepBy(int steps) override;
 
 protected:
   QSize sizeHint() const override;

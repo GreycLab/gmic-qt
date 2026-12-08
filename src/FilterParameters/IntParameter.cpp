@@ -138,6 +138,7 @@ void IntParameter::setValue(const QString & value)
   _value = std::min(std::max(k, _min), _max);
   if (_spinBox && _slider) {
     disconnectSliderSpinBox();
+    _spinBox->clearUnfinishedKeyboardEditing();
     _spinBox->setValue(_value);
     _slider->setValue(_value);
     connectSliderSpinBox();
@@ -150,6 +151,7 @@ void IntParameter::reset()
   if (_spinBox && _slider) {
     disconnectSliderSpinBox();
     _slider->setValue(_default);
+    _spinBox->clearUnfinishedKeyboardEditing();
     _spinBox->setValue(_default);
     connectSliderSpinBox();
   }
@@ -174,6 +176,7 @@ void IntParameter::randomize()
   if (_spinBox && _slider) {
     disconnectSliderSpinBox();
     _slider->setValue(_value);
+    _spinBox->clearUnfinishedKeyboardEditing();
     _spinBox->setValue(_value);
     connectSliderSpinBox();
   }
@@ -226,6 +229,7 @@ void IntParameter::timerEvent(QTimerEvent * e)
 void IntParameter::onSliderMoved(int value)
 {
   if (_spinBox && (value != _value)) {
+    _spinBox->clearUnfinishedKeyboardEditing();
     _spinBox->setValue(_value = value);
   }
 }
@@ -233,6 +237,7 @@ void IntParameter::onSliderMoved(int value)
 void IntParameter::onSliderValueChanged(int value)
 {
   if (_spinBox && (value != _value)) {
+    _spinBox->clearUnfinishedKeyboardEditing();
     _spinBox->setValue(_value = value);
   }
 }
