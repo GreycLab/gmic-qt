@@ -248,22 +248,23 @@ void HeadlessProcessor::onProcessingFinished()
       _filterThread->swapImages(images);
       GmicQtHost::outputImages(images, _filterThread->imageNames(), _outputMode);
       _processingCompletedProperly = true;
-    }
-    QSettings settings;
-    const QString keyPrefix = QString("LastExecution/host_%1/").arg(GmicQtHost::ApplicationShortname);
-    if (!status.isEmpty() && !_hash.isEmpty()) {
-      status = resolveUnchangedStatusValues(status, _filterParameters);
-      ParametersCache::setValues(_hash, status);
-      ParametersCache::save();
-      QString statusString = flattenGmicParameterList(status, _gmicStatusQuotedParameters);
+      QSettings settings;
+      const QString keyPrefix = QString("LastExecution/host_%1/").arg(GmicQtHost::ApplicationShortname);
+      QString statusString;
+      if (!status.isEmpty() && !_hash.isEmpty()) {
+        status = resolveUnchangedStatusValues(status, _filterParameters);
+        ParametersCache::setValues(_hash, status);
+        ParametersCache::save();
+        statusString = flattenGmicParameterList(status, _gmicStatusQuotedParameters);
+      }
       settings.setValue(keyPrefix + "GmicStatusString", statusString);
+      settings.setValue(keyPrefix + "FilterPath", _path);
+      settings.setValue(keyPrefix + "FilterHash", _hash);
+      settings.setValue(keyPrefix + "Command", _command);
+      settings.setValue(keyPrefix + "Arguments", _arguments);
+      settings.setValue(keyPrefix + "InputMode", (int)_inputMode);
+      settings.setValue(keyPrefix + "OutputMode", (int)_outputMode);
     }
-    settings.setValue(keyPrefix + "FilterPath", _path);
-    settings.setValue(keyPrefix + "FilterHash", _hash);
-    settings.setValue(keyPrefix + "Command", _command);
-    settings.setValue(keyPrefix + "Arguments", _arguments);
-    settings.setValue(keyPrefix + "InputMode", (int)_inputMode);
-    settings.setValue(keyPrefix + "OutputMode", (int)_outputMode);
   }
   _filterThread->deleteLater();
   _filterThread = nullptr;
