@@ -613,7 +613,7 @@ void PreviewWidget::paintSplittedPreview(QPainter & painter)
   case PreviewType::DuplicateBottom:
     paintOriginalImage(painter);
     painter.save();
-    painter.setClipRect(0, position.top(), width(), y);
+    painter.setClipRect(position.left(), position.top(), position.width(), y - position.top());
     painter.translate(QPoint(0, y - position.bottom()));
     paintPreview(painter);
     painter.restore();
@@ -629,7 +629,7 @@ void PreviewWidget::paintSplittedPreview(QPainter & painter)
   case PreviewType::DuplicateRight:
     paintOriginalImage(painter);
     painter.save();
-    painter.setClipRect(position.left(), position.top(), x, position.height());
+    painter.setClipRect(position.left(), position.top(), x - position.left(), position.height());
     painter.translate(QPoint(x - position.right(), 0));
     paintPreview(painter);
     painter.restore();
