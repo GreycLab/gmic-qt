@@ -1193,9 +1193,7 @@ void MainWindow::loadSettings()
   ui->previewWidget->setPreviewEnabled(previewEnabled);
 
   // Preview position
-  if (settings.value("Config/PreviewPosition", "Left").toString() == "Left") {
-    setPreviewPosition(PreviewPosition::Left);
-  }
+  setPreviewPosition(Settings::previewPosition());
   if (Settings::darkThemeEnabled()) {
     setDarkTheme();
   }
