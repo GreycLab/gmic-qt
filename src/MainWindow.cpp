@@ -215,7 +215,7 @@ MainWindow::MainWindow(QWidget * parent) : QMainWindow(parent), ui(new Ui::MainW
   ui->splitter->setHandleWidth(6);
   ui->verticalSplitter->setHandleWidth(6);
   ui->verticalSplitter->setStretchFactor(0, 5);
-  ui->verticalSplitter->setStretchFactor(0, 1);
+  ui->verticalSplitter->setStretchFactor(1, 1);
 
   if (!ui->inOutSelector->hasActiveControls()) {
     ui->vSplitterLine->hide();
