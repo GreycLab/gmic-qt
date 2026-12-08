@@ -89,7 +89,7 @@ namespace
 
         dataStream >> length;
 
-        if (length == 0)
+        if (dataStream.status() != QDataStream::Ok || length <= 0)
         {
             return QString();
         }
@@ -97,7 +97,10 @@ namespace
         {
             QByteArray utf8Bytes(length, '\0');
 
-            dataStream.readRawData(utf8Bytes.data(), length);
+            if (dataStream.readRawData(utf8Bytes.data(), length) != length)
+            {
+                return QString();
+            }
 
             return QString::fromUtf8(utf8Bytes);
         }
@@ -997,6 +1000,11 @@ namespace
         int32_t inTileHeight = 0;
 
         dataStream >> inTileHeight;
+
+        if (dataStream.status() != QDataStream::Ok || width <= 0 || height <= 0 || numberOfChannels <= 0 || inTileWidth <= 0 || inTileHeight <= 0)
+        {
+            return InputFileParseStatus::InvalidArgument;
+        }
 
         if (isActiveLayer)
         {
