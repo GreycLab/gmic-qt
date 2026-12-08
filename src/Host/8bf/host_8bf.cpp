@@ -32,7 +32,7 @@
 #include <QFile>
 #include <qglobal.h>
 #include <QMessageBox>
-#include <QUUid>
+#include <QUuid>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -2215,7 +2215,7 @@ namespace
 
             dataStream.writeRawData("G8FP", 4);
 #if Q_BYTE_ORDER == Q_BIG_ENDIAN
-            stream.writeRawData("BEDN", 4);
+            dataStream.writeRawData("BEDN", 4);
             dataStream.setByteOrder(QDataStream::BigEndian);
 #elif Q_BYTE_ORDER == Q_LITTLE_ENDIAN
             dataStream.writeRawData("LEDN", 4);
