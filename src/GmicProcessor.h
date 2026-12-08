@@ -177,6 +177,7 @@ private:
   std::deque<int> _lastFilterPreviewExecutionDurations;
   int _completeFullImageProcessingCount = 0;
   QVector<bool> _gmicStatusQuotedParameters;
+  QVector<bool> _pendingGmicStatusQuotedParameters;
 };
 
 } // namespace GmicQt

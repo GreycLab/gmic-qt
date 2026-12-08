@@ -228,11 +228,6 @@ void GmicProcessor::execute()
     _ongoingFilterExecutionTime.restart();
     _filterThread->start();
   } else if (_filterContext.requestType == FilterContext::RequestType::FullImage) {
-    _lastAppliedFilterHash = _filterContext.filterHash;
-    _lastAppliedFilterPath = _filterContext.filterFullPath;
-    _lastAppliedCommand = _filterContext.filterCommand;
-    _lastAppliedCommandArguments = _filterContext.filterArguments;
-    _lastAppliedCommandInOutState = _filterContext.inputOutputState;
     _filterThread = new FilterThread(this, _filterContext.filterCommand, _filterContext.filterArguments, env);
     _filterThread->swapImages(*_gmicImages);
     _filterThread->setImageNames(imageNames);
@@ -383,7 +378,7 @@ void GmicProcessor::saveSettings(QSettings & settings)
 
 void GmicProcessor::setGmicStatusQuotedParameters(const QVector<bool> & quotedParameters)
 {
-  _gmicStatusQuotedParameters = quotedParameters;
+  _pendingGmicStatusQuotedParameters = quotedParameters;
 }
 
 void GmicProcessor::onGUIDynamismThreadFinished()
