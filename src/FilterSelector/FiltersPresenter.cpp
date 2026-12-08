@@ -32,6 +32,7 @@
 #include "FilterGuiDynamismCache.h"
 #include "FilterSelector/FavesModelReader.h"
 #include "FilterSelector/FavesModelWriter.h"
+#include "FilterSelector/FilterTagMap.h"
 #include "FilterSelector/FiltersModelBinaryWriter.h"
 #include "FilterSelector/FiltersModelReader.h"
 #include "FilterTextTranslator.h"
@@ -574,7 +575,7 @@ void FiltersPresenter::onFaveRenamed(const QString & hash, const QString & name)
   fave.setName(newName);
   fave.build();
 
-  // Move parameters
+  // Move parameters, tags and visibility
   QList<QString> values = ParametersCache::getValues(hash);
   QList<int> visibilityStates = ParametersCache::getVisibilityStates(hash);
   InputOutputState inOutState = ParametersCache::getInputOutputState(hash);
@@ -582,6 +583,17 @@ void FiltersPresenter::onFaveRenamed(const QString & hash, const QString & name)
   ParametersCache::setValues(fave.hash(), values);
   ParametersCache::setVisibilityStates(fave.hash(), visibilityStates);
   ParametersCache::setInputOutputState(fave.hash(), inOutState, defaultInputMode);
+  if (fave.hash() != hash) {
+    const TagColorSet tags = FiltersTagMap::filterTags(hash);
+    if (!tags.isEmpty()) {
+      FiltersTagMap::setFilterTags(hash, TagColorSet::Empty);
+      FiltersTagMap::setFilterTags(fave.hash(), tags);
+    }
+    if (!FiltersVisibilityMap::filterIsVisible(hash)) {
+      FiltersVisibilityMap::setVisibility(hash, true);
+      FiltersVisibilityMap::setVisibility(fave.hash(), false);
+    }
+  }
 
   _favesModel.addFave(fave);
   if (_filtersView) {
@@ -617,11 +629,24 @@ void FiltersPresenter::removeFave(const QString & hash)
     return;
   }
   ParametersCache::remove(hash);
+  const bool hadTags = !FiltersTagMap::filterTags(hash).isEmpty();
+  if (hadTags) {
+    FiltersTagMap::setFilterTags(hash, TagColorSet::Empty);
+  }
+  FiltersVisibilityMap::setVisibility(hash, true);
   _favesModel.removeFave(hash);
   if (_filtersView) {
     _filtersView->removeFave(hash);
   }
   saveFaves();
+  if (hadTags && _visibleTagSelector) {
+    const TagColorSet selectedBefore = _visibleTagSelector->selectedColors();
+    _visibleTagSelector->updateColors();
+    if (_filtersView && (_visibleTagSelector->selectedColors() != selectedBefore)) {
+      _filtersView->setVisibleTagColors(_visibleTagSelector->selectedColors());
+      applySearchCriterion(_searchField ? _searchField->text() : QString());
+    }
+  }
   if (_filtersView) {
     onFilterChanged(_filtersView->selectedFilterHash());
   }

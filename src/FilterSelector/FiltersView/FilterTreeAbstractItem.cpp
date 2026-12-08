@@ -53,6 +53,11 @@ const QString & FilterTreeAbstractItem::plainText() const
   return _plainText;
 }
 
+void FilterTreeAbstractItem::updatePlainText()
+{
+  _plainText = HtmlTranslator::html2txt(text(), true);
+}
+
 bool FilterTreeAbstractItem::isWarning() const
 {
   return _isWarning;

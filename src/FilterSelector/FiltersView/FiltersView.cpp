@@ -228,6 +228,7 @@ void FiltersView::updateFaveItem(const QString & currentHash, const QString & ne
     return;
   }
   item->setText(newName);
+  item->updatePlainText();
   item->setHash(newHash);
 }
 

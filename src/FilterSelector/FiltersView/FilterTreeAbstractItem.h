@@ -35,6 +35,7 @@ public:
   ~FilterTreeAbstractItem() override;
   void setVisibilityItem(QStandardItem * item);
   const QString & plainText() const;
+  void updatePlainText();
   bool isWarning() const;
   bool isVisible() const;
   void setVisibility(bool flag);
