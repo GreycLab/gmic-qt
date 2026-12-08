@@ -176,6 +176,7 @@ bool parseGmicFilterParameters(const char * text, QStringList & args)
   bool quoted = false;
   bool escaped = false;
   bool meaningfulSpaceFound = false;
+  bool hasToken = false;
   // RAII buffer (a raw new[] leaked if QString/QStringList allocation threw);
   // +1 : room for the terminating '\0'
   std::vector<char> buffer(std::strlen(pc) + 1, '\0');
@@ -184,23 +185,27 @@ bool parseGmicFilterParameters(const char * text, QStringList & args)
     if (escaped) {
       *output++ = *pc++;
       escaped = false;
+      hasToken = true;
     } else if (*pc == '\\') {
       escaped = true;
+      hasToken = true;
       ++pc;
     } else if (*pc == '"') {
       quoted = !quoted;
+      hasToken = true;
       ++pc;
     } else if (!quoted && !escaped && (*pc == ',')) {
       *output = '\0';
       args.push_back(QString::fromUtf8(buffer.data()));
       output = buffer.data();
+      hasToken = true;
       ++pc;
     } else {
       *output++ = *pc++;
+      hasToken = true;
     }
   }
-  const bool endsWithComma = (output == buffer.data()) && (pc > text) && (!quoted && !escaped && (pc[-1] == ','));
-  if ((output != buffer.data()) || endsWithComma) {
+  if (hasToken) {
     *output = '\0';
     args.push_back(QString::fromUtf8(buffer.data()));
   }
