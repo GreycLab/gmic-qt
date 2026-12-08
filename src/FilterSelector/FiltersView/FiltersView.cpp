@@ -51,7 +51,6 @@ FiltersView::FiltersView(QWidget * parent) : QWidget(parent), ui(new Ui::Filters
   ui->setupUi(this);
   ui->treeView->setModel(&_emptyModel);
   _faveFolder = nullptr;
-  _cachedFolder = _model.invisibleRootItem();
   auto delegate = new FilterTreeItemDelegate(ui->treeView);
   ui->treeView->setItemDelegate(delegate);
   ui->treeView->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
@@ -204,8 +203,7 @@ void FiltersView::clear()
   removeFaveFolder();
   _model.invisibleRootItem()->removeRows(0, _model.invisibleRootItem()->rowCount());
   _model.setColumnCount(1);
-  _cachedFolder = _model.invisibleRootItem();
-  _cachedFolderPath.clear();
+  _cachedFolders.clear();
   _indexBeforeClick = QModelIndex{};
 }
 
@@ -587,40 +585,60 @@ void FiltersView::addStandardItemWithCheckbox(QStandardItem * folder, FilterTree
 
 QStandardItem * FiltersView::getFolderFromPath(const QList<QString> & path)
 {
-  if (path == _cachedFolderPath) {
-    return _cachedFolder;
+  if (path.isEmpty()) {
+    return _model.invisibleRootItem();
   }
-  _cachedFolder = getFolderFromPath(_model.invisibleRootItem(), path);
-  _cachedFolderPath = path;
-  return _cachedFolder;
+  const auto it = _cachedFolders.constFind(path);
+  if (it != _cachedFolders.constEnd()) {
+    return it.value();
+  }
+  QStandardItem * folder = getFolderFromPath(_model.invisibleRootItem(), path);
+  if (folder) {
+    _cachedFolders.insert(path, folder);
+  }
+  return folder;
 }
 
-QStandardItem * FiltersView::createFolder(QStandardItem * parent, QList<QString> path)
+QStandardItem * FiltersView::createFolder(QStandardItem * parent, const QList<QString> & path)
 {
   Q_ASSERT_X(parent, "FiltersView", "Create folder path in null parent");
-  if (path.isEmpty()) {
-    return parent;
-  }
-
-  // Look for already existing base folder in parent
-  QString translatedFirstFolderText = FilterTreeAbstractItem::removeWarningPrefix(FilterTextTranslator::translate(path.front()));
-  for (int row = 0; row < parent->rowCount(); ++row) {
-    auto folder = dynamic_cast<FilterTreeFolder *>(parent->child(row));
-    if (folder && (folder->text() == translatedFirstFolderText)) {
-      path.pop_front();
-      return createFolder(folder, path);
+  QStandardItem * current = parent;
+  QList<QString> prefix;
+  const bool fromRoot = (parent == _model.invisibleRootItem());
+  for (const QString & segment : path) {
+    if (fromRoot) {
+      prefix.push_back(segment);
+      const auto cached = _cachedFolders.constFind(prefix);
+      if (cached != _cachedFolders.constEnd()) {
+        current = cached.value();
+        continue;
+      }
     }
+    const QString translatedText = FilterTreeAbstractItem::removeWarningPrefix(FilterTextTranslator::translate(segment));
+    QStandardItem * next = nullptr;
+    for (int row = 0; row < current->rowCount(); ++row) {
+      auto folder = dynamic_cast<FilterTreeFolder *>(current->child(row));
+      if (folder && (folder->text() == translatedText)) {
+        next = folder;
+        break;
+      }
+    }
+    if (!next) {
+      auto folder = new FilterTreeFolder(segment);
+      if (_isInSelectionMode) {
+        addStandardItemWithCheckbox(current, folder);
+        folder->setVisibility(true);
+      } else {
+        current->appendRow(folder);
+      }
+      next = folder;
+    }
+    if (fromRoot) {
+      _cachedFolders.insert(prefix, next);
+    }
+    current = next;
   }
-  // Folder does not exist, we create it
-  auto folder = new FilterTreeFolder(path.front());
-  path.pop_front();
-  if (_isInSelectionMode) {
-    addStandardItemWithCheckbox(parent, folder);
-    folder->setVisibility(true);
-  } else {
-    parent->appendRow(folder);
-  }
-  return createFolder(folder, path);
+  return current;
 }
 
 QStandardItem * FiltersView::getFolderFromPath(QStandardItem * parent, QList<QString> path)
@@ -735,9 +753,12 @@ void FiltersView::toggleItemTag(FilterTreeItem * item, TagColor color)
     if (folder == _faveFolder) {
       _faveFolder = nullptr;
     }
-    if (folder == _cachedFolder) {
-      _cachedFolder = _model.invisibleRootItem();
-      _cachedFolderPath.clear();
+    for (auto it = _cachedFolders.begin(); it != _cachedFolders.end();) {
+      if (it.value() == folder) {
+        it = _cachedFolders.erase(it);
+      } else {
+        ++it;
+      }
     }
     QStandardItem * folderParent = folder->parent();
     if (!folderParent) {

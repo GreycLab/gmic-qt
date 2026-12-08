@@ -27,6 +27,7 @@
 
 #include <QAction>
 #include <QList>
+#include <QMap>
 #include <QMenu>
 #include <QModelIndex>
 #include <QStandardItemModel>
@@ -120,7 +121,7 @@ private:
   void removeFaveFolder();
   void addStandardItemWithCheckbox(QStandardItem * folder, FilterTreeAbstractItem * item);
   QStandardItem * getFolderFromPath(const QList<QString> & path);
-  QStandardItem * createFolder(QStandardItem * parent, QList<QString> path);
+  QStandardItem * createFolder(QStandardItem * parent, const QList<QString> & path);
   FilterTreeItem * findFave(const QString & hash);
   static QStandardItem * getFolderFromPath(QStandardItem * parent, QList<QString> path);
   static void saveFiltersVisibility(QStandardItem * item);
@@ -137,8 +138,7 @@ private:
   QStandardItemModel _model;
   QStandardItemModel _emptyModel;
   FilterTreeFolder * _faveFolder;
-  QList<QString> _cachedFolderPath;
-  QStandardItem * _cachedFolder;
+  QMap<QList<QString>, QStandardItem *> _cachedFolders;
   QList<QString> _expandedFolderPaths;
   static const QString FilterTreePathSeparator;
   bool _isInSelectionMode;
