@@ -136,6 +136,63 @@ const char * findClosingDelimiter(const char * start, char openChar, char closeC
   }
   return nullptr;
 }
+
+/**
+ * Matches a parameter header of the form "name = [_~]{0,2}type<spaces><char>" directly
+ * on the UTF-8 buffer without copying the rest of the parameters string or compiling a regex.
+ */
+bool matchParameterHeader(const char * text, const QByteArray & typeUtf8, const char *& equalPos, const char *& openPos, bool & update, bool & acceptRandom)
+{
+  if (!text) {
+    return false;
+  }
+  equalPos = std::strchr(text, '=');
+  if (!equalPos) {
+    return false;
+  }
+  const char * p = equalPos + 1;
+  while (isAsciiSpace(*p)) {
+    ++p;
+  }
+  bool hasUnderscore = false;
+  bool hasTilde = false;
+  for (int count = 0; (count < 2) && ((*p == '_') || (*p == '~')); ++count, ++p) {
+    if (*p == '_') {
+      hasUnderscore = true;
+    } else {
+      hasTilde = true;
+    }
+  }
+  const char * t = typeUtf8.constData();
+  while (*t) {
+    char c = *p;
+    if (!c) {
+      return false;
+    }
+    if ((c >= 'A') && (c <= 'Z')) {
+      c = static_cast<char>(c - 'A' + 'a');
+    }
+    char tc = *t;
+    if ((tc >= 'A') && (tc <= 'Z')) {
+      tc = static_cast<char>(tc - 'A' + 'a');
+    }
+    if (c != tc) {
+      return false;
+    }
+    ++p;
+    ++t;
+  }
+  while (isAsciiSpace(*p)) {
+    ++p;
+  }
+  if ((*p == '\0') || (*p == '\n')) {
+    return false;
+  }
+  update = !hasUnderscore;
+  acceptRandom = hasTilde;
+  openPos = p;
+  return true;
+}
 } // namespace
 
 namespace GmicQt
@@ -337,38 +394,33 @@ void AbstractParameter::setTextSelectable(QLabel * label)
 
 QStringList AbstractParameter::parseText(const QString & type, const char * text, int & length)
 {
-  QStringList result;
-  const QString str = text;
-  result << str.left(str.indexOf("=")).trimmed();
-#ifdef _GMIC_QT_DEBUG_
-  _debugName = result.back();
-#endif
-
-  QRegularExpression re(QString("^[^=]*\\s*=\\s*([_~]{0,2})%1\\s*(.)").arg(type), QRegularExpression::CaseInsensitiveOption);
-  QRegularExpressionMatch match = re.match(str);
-  if (!match.hasMatch()) {
+  const char * equalPos = nullptr;
+  const char * openPos = nullptr;
+  if (!matchParameterHeader(text, type.toUtf8(), equalPos, openPos, _update, _acceptRandom)) {
     Logger::error(QString("Parse error in %1 parameter.").arg(type));
     length = 1;
     return QStringList();
   }
-  const int prefixLength = match.captured(0).toUtf8().size();
+  QStringList result;
+  result << QString::fromUtf8(text, int(equalPos - text)).trimmed();
+#ifdef _GMIC_QT_DEBUG_
+  _debugName = result.back();
+#endif
 
-  _update = !match.captured(1).contains("_");
-  _acceptRandom = match.captured(1).contains("~");
-
-  QString open = match.captured(2);
-  const char * closing = (open == "(") ? ")" : (open == "{") ? "}" : (open == "[") ? "]" : nullptr;
+  const char openChar = *openPos;
+  const int prefixLength = int((openPos + 1) - text);
+  const char * closing = (openChar == '(') ? ")" : (openChar == '{') ? "}" : (openChar == '[') ? "]" : nullptr;
   if (!closing) {
-    Logger::error(QString("Parse error in %1 parameter (invalid opening character '%2').").arg(type).arg(open));
+    Logger::error(QString("Parse error in %1 parameter (invalid opening character '%2').").arg(type).arg(QChar::fromLatin1(openChar)));
     length = 1 + prefixLength;
     return QStringList();
   }
-  const char openChar = open.at(0).toLatin1();
   const char closeChar = closing[0];
-  const char * end = findClosingDelimiter(text + prefixLength, openChar, closeChar, true);
+  const char * const contentStart = openPos + 1;
+  const char * end = findClosingDelimiter(contentStart, openChar, closeChar, true);
   if (!end) {
     // Fallback if an unquoted argument contains an unmatched '"' (e.g. note(5" screen))
-    end = findClosingDelimiter(text + prefixLength, openChar, closeChar, false);
+    end = findClosingDelimiter(contentStart, openChar, closeChar, false);
   }
   if (!end) {
     Logger::error(QString("Parse error in %1 parameter (cannot find closing '%2').").arg(type).arg(closing));
@@ -376,8 +428,7 @@ QStringList AbstractParameter::parseText(const QString & type, const char * text
     return QStringList();
   }
 
-  // QString values = str.mid(prefixLength, -1).left(end - (text + prefixLength)).trimmed();
-  QString values = QString::fromUtf8(text + prefixLength, int(end - (text + prefixLength))).trimmed();
+  const QString values = QString::fromUtf8(contentStart, int(end - contentStart)).trimmed();
   length = int(1 + end - text);
 
   if (text[length] == '_' && text[length + 1] >= '0' && text[length + 1] <= '2') {
@@ -406,7 +457,7 @@ QStringList AbstractParameter::parseText(const QString & type, const char * text
       _visibilityPropagation = VisibilityPropagation::NoPropagation;
     }
   }
-  while (text[length] && (text[length] == ',' || QChar(text[length]).isSpace())) {
+  while (text[length] && ((text[length] == ',') || isAsciiSpace(text[length]))) {
     ++length;
   }
   result << values;
@@ -415,7 +466,11 @@ QStringList AbstractParameter::parseText(const QString & type, const char * text
 
 bool AbstractParameter::matchType(const QString & type, const char * text) const
 {
-  return QString::fromUtf8(text).contains(QRegularExpression(QString("^[^=]*\\s*=\\s*[_~]{0,2}%1\\s*.").arg(type), QRegularExpression::CaseInsensitiveOption));
+  const char * equalPos = nullptr;
+  const char * openPos = nullptr;
+  bool update = true;
+  bool acceptRandom = false;
+  return matchParameterHeader(text, type.toUtf8(), equalPos, openPos, update, acceptRandom);
 }
 
 void AbstractParameter::notifyIfRelevant()
