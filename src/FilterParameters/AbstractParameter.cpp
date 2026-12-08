@@ -95,6 +95,47 @@ const char * parameterTypeStart(const char * text)
   }
   return p;
 }
+
+/**
+ * Searches for the closing delimiter matching `openChar` (starting right after the
+ * opening delimiter, at depth 1). When `respectQuotes` is true, delimiters inside
+ * "..." (with \" and \\ escapes) do not affect nesting depth.
+ */
+const char * findClosingDelimiter(const char * start, char openChar, char closeChar, bool respectQuotes)
+{
+  int depth = 1;
+  bool inQuotes = false;
+  for (const char * p = start; *p != '\0'; ++p) {
+    const char c = *p;
+    if (respectQuotes) {
+      if (inQuotes) {
+        if (c == '\\') {
+          if (p[1] != '\0') {
+            ++p;
+          }
+          continue;
+        }
+        if (c == '"') {
+          inQuotes = false;
+        }
+        continue;
+      }
+      if (c == '"') {
+        inQuotes = true;
+        continue;
+      }
+    }
+    if (c == openChar) {
+      ++depth;
+    } else if (c == closeChar) {
+      --depth;
+      if (depth == 0) {
+        return p;
+      }
+    }
+  }
+  return nullptr;
+}
 } // namespace
 
 namespace GmicQt
@@ -304,20 +345,30 @@ QStringList AbstractParameter::parseText(const QString & type, const char * text
 
   QRegularExpression re(QString("^[^=]*\\s*=\\s*([_~]{0,2})%1\\s*(.)").arg(type), QRegularExpression::CaseInsensitiveOption);
   QRegularExpressionMatch match = re.match(str);
+  if (!match.hasMatch()) {
+    Logger::error(QString("Parse error in %1 parameter.").arg(type));
+    length = 1;
+    return QStringList();
+  }
   const int prefixLength = match.captured(0).toUtf8().size();
 
   _update = !match.captured(1).contains("_");
   _acceptRandom = match.captured(1).contains("~");
 
   QString open = match.captured(2);
-  const char * end = nullptr;
   const char * closing = (open == "(") ? ")" : (open == "{") ? "}" : (open == "[") ? "]" : nullptr;
   if (!closing) {
     Logger::error(QString("Parse error in %1 parameter (invalid opening character '%2').").arg(type).arg(open));
     length = 1 + prefixLength;
     return QStringList();
   }
-  end = strstr(text + prefixLength, closing);
+  const char openChar = open.at(0).toLatin1();
+  const char closeChar = closing[0];
+  const char * end = findClosingDelimiter(text + prefixLength, openChar, closeChar, true);
+  if (!end) {
+    // Fallback if an unquoted argument contains an unmatched '"' (e.g. note(5" screen))
+    end = findClosingDelimiter(text + prefixLength, openChar, closeChar, false);
+  }
   if (!end) {
     Logger::error(QString("Parse error in %1 parameter (cannot find closing '%2').").arg(type).arg(closing));
     length = 1 + prefixLength;
@@ -363,7 +414,7 @@ QStringList AbstractParameter::parseText(const QString & type, const char * text
 
 bool AbstractParameter::matchType(const QString & type, const char * text) const
 {
-  return QString::fromUtf8(text).contains(QRegularExpression(QString("^[^=]*\\s*=\\s*_?%1\\s*.").arg(type), QRegularExpression::CaseInsensitiveOption));
+  return QString::fromUtf8(text).contains(QRegularExpression(QString("^[^=]*\\s*=\\s*[_~]{0,2}%1\\s*.").arg(type), QRegularExpression::CaseInsensitiveOption));
 }
 
 void AbstractParameter::notifyIfRelevant()

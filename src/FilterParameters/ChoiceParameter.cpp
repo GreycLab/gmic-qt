@@ -51,6 +51,56 @@ QString unquotedChoice(const QString & text)
   return result;
 }
 
+QStringList splitChoices(const QString & text)
+{
+  QStringList result;
+  QString current;
+  bool inQuotes = false;
+  int parenDepth = 0;
+  int braceDepth = 0;
+  int bracketDepth = 0;
+  for (int i = 0; i < text.size(); ++i) {
+    const QChar c = text.at(i);
+    if (inQuotes) {
+      if ((c == QChar('\\')) && (i + 1 < text.size())) {
+        current.append(c);
+        current.append(text.at(++i));
+        continue;
+      }
+      if (c == QChar('"')) {
+        inQuotes = false;
+      }
+      current.append(c);
+      continue;
+    }
+    if (c == QChar('"')) {
+      inQuotes = true;
+    } else if (c == QChar('(')) {
+      ++parenDepth;
+    } else if ((c == QChar(')')) && (parenDepth > 0)) {
+      --parenDepth;
+    } else if (c == QChar('{')) {
+      ++braceDepth;
+    } else if ((c == QChar('}')) && (braceDepth > 0)) {
+      --braceDepth;
+    } else if (c == QChar('[')) {
+      ++bracketDepth;
+    } else if ((c == QChar(']')) && (bracketDepth > 0)) {
+      --bracketDepth;
+    } else if ((c == QChar(',')) && (parenDepth == 0) && (braceDepth == 0) && (bracketDepth == 0)) {
+      result.push_back(current);
+      current.clear();
+      continue;
+    }
+    current.append(c);
+  }
+  if (inQuotes || (parenDepth != 0) || (braceDepth != 0) || (bracketDepth != 0)) {
+    return text.split(QChar(','));
+  }
+  result.push_back(current);
+  return result;
+}
+
 } // namespace
 
 namespace GmicQt
@@ -158,7 +208,7 @@ bool ChoiceParameter::initFromText(const QString & filterName, const char * text
     return false;
   }
   _name = HtmlTranslator::html2txt(FilterTextTranslator::translate(list[0], filterName));
-  _choices = list[1].split(QChar(','));
+  _choices = splitChoices(list[1]);
   if (_choices.isEmpty()) {
     return false;
   }
