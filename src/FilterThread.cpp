@@ -270,11 +270,13 @@ void FilterThread::run()
       _imageNames->assign();
       return;
     }
-    if (PersistentMemory::image()) {
-      if (*PersistentMemory::image() == gmic_store) {
-        gmicInstance.set_variable("_persistent", PersistentMemory::image());
+    gmic_library::gmic_image<char> persistentInput;
+    PersistentMemory::copyTo(persistentInput);
+    if (persistentInput) {
+      if (*persistentInput == gmic_store) {
+        gmicInstance.set_variable("_persistent", persistentInput);
       } else {
-        gmicInstance.set_variable("_persistent", '=', PersistentMemory::image());
+        gmicInstance.set_variable("_persistent", '=', persistentInput);
       }
     }
     gmicInstance.set_variable("_host", '=', GmicQtHost::ApplicationShortname);

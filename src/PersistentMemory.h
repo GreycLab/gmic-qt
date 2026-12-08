@@ -38,6 +38,7 @@ public:
   static gmic_library::gmic_image<char> & image();
   static void clear();
   static void move_from(gmic_library::gmic_image<char> & buffer);
+  static void copyTo(gmic_library::gmic_image<char> & destination);
 
 private:
   static std::unique_ptr<gmic_library::gmic_image<char>> _image;

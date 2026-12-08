@@ -29,6 +29,15 @@
 namespace GmicQt
 {
 
+namespace
+{
+std::mutex & persistentMemoryMutex()
+{
+  static std::mutex mutex;
+  return mutex;
+}
+} // namespace
+
 std::unique_ptr<gmic_library::gmic_image<char>> PersistentMemory::_image;
 
 gmic_library::gmic_image<char> & PersistentMemory::image()
@@ -45,12 +54,25 @@ gmic_library::gmic_image<char> & PersistentMemory::image()
 
 void PersistentMemory::clear()
 {
+  std::lock_guard<std::mutex> lock(persistentMemoryMutex());
   image().assign();
 }
 
 void PersistentMemory::move_from(gmic_library::gmic_image<char> & buffer)
 {
+  std::lock_guard<std::mutex> lock(persistentMemoryMutex());
   buffer.move_to(image());
+}
+
+void PersistentMemory::copyTo(gmic_library::gmic_image<char> & destination)
+{
+  std::lock_guard<std::mutex> lock(persistentMemoryMutex());
+  const gmic_library::gmic_image<char> & src = image();
+  if (src) {
+    destination = src;
+  } else {
+    destination.assign();
+  }
 }
 
 } // namespace GmicQt
