@@ -724,13 +724,20 @@ QMenu * FiltersView::itemContextMenu(MenuType type, FilterTreeItem * item)
 void FiltersView::toggleItemTag(FilterTreeItem * item, TagColor color)
 {
   item->toggleTag(color);
-  if (!_visibleTagColors.contains(color)) {
+  if (_visibleTagColors.isEmpty() || !(item->tags() & _visibleTagColors).isEmpty()) {
     return;
   }
   QStandardItem * folder = item->parent();
   if (!folder) folder = _model.invisibleRootItem();
   folder->removeRow(item->row());
   while (folder && (folder != _model.invisibleRootItem()) && (folder->rowCount() == 0)) {
+    if (folder == _faveFolder) {
+      _faveFolder = nullptr;
+    }
+    if (folder == _cachedFolder) {
+      _cachedFolder = _model.invisibleRootItem();
+      _cachedFolderPath.clear();
+    }
     QStandardItem * folderParent = folder->parent();
     if (!folderParent) {
       folderParent = _model.invisibleRootItem();
