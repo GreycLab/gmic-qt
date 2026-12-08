@@ -702,6 +702,7 @@ void MainWindow::makeConnections()
   connect(ui->tbRemoveFave, &QToolButton::clicked, this, &MainWindow::onRemoveFave);
   connect(ui->tbRenameFave, &QToolButton::clicked, this, &MainWindow::onRenameFave);
   connect(ui->inOutSelector, &InOutPanel::inputModeChanged, this, &MainWindow::onInputModeChanged);
+  connect(ui->inOutSelector, &InOutPanel::outputModeChanged, this, &MainWindow::onOutputModeChanged);
   connect(ui->cbPreview, &QCheckBox::toggled, this, &MainWindow::onPreviewCheckBoxToggled);
   connect(ui->searchField, &SearchFieldWidget::textChanged, this, &MainWindow::search);
   connect(ui->tbExpandCollapse, &QToolButton::clicked, this, &MainWindow::expandOrCollapseFolders);
@@ -883,6 +884,7 @@ void MainWindow::onPreviewError(const QString & message)
 
 void MainWindow::onParametersChanged()
 {
+  _okButtonShouldApply = true;
   if (ui->filterParams->hasKeypoints()) {
     ui->previewWidget->setKeypoints(ui->filterParams->keypoints());
   }
@@ -946,9 +948,15 @@ void MainWindow::onFullImageProcessingError(const QString & message)
 
 void MainWindow::onInputModeChanged(InputMode mode)
 {
+  _okButtonShouldApply = true;
   PersistentMemory::clear();
   ui->previewWidget->setFullImageSize(LayersExtentProxy::getExtent(mode));
   ui->previewWidget->sendUpdateRequest();
+}
+
+void MainWindow::onOutputModeChanged(OutputMode)
+{
+  _okButtonShouldApply = true;
 }
 
 void MainWindow::onVeryFirstShowEvent()
@@ -1085,6 +1093,7 @@ void MainWindow::onRandomizeParameters()
   if (_filtersPresenter->currentFilter().isNoPreviewFilter()) {
     return;
   }
+  _okButtonShouldApply = true;
   ui->filterParams->randomize();
   if (ui->filterParams->hasKeypoints()) {
     ui->previewWidget->setKeypoints(ui->filterParams->keypoints());

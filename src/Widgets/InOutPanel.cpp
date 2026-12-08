@@ -150,7 +150,12 @@ void InOutPanel::onInputModeSelected(int)
   }
 }
 
-void InOutPanel::onOutputModeSelected(int) {}
+void InOutPanel::onOutputModeSelected(int)
+{
+  if (_notifyValueChange) {
+    emit outputModeChanged(outputMode());
+  }
+}
 
 void InOutPanel::onResetButtonClicked()
 {

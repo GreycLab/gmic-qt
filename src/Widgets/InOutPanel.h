@@ -74,6 +74,7 @@ public:
 
 signals:
   void inputModeChanged(InputMode);
+  void outputModeChanged(OutputMode);
 
 public slots:
   void onInputModeSelected(int);

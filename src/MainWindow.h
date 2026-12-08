@@ -130,6 +130,7 @@ private slots:
 
   void onFullImageProcessingError(const QString & message);
   void onInputModeChanged(InputMode);
+  void onOutputModeChanged(OutputMode);
 
 private:
   void onVeryFirstShowEvent();
