@@ -1651,6 +1651,10 @@ void MainWindow::closeEvent(QCloseEvent * e)
 
   if (_processor.isProcessing() && (_pendingActionAfterCurrentProcessing != ProcessingAction::Close)) {
     if (confirmAbortProcessingOnCloseRequest()) {
+      if (!_processor.isProcessing()) {
+        e->accept();
+        return;
+      }
       abortProcessingOnCloseRequest();
     }
     e->ignore();
