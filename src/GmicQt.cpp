@@ -139,7 +139,8 @@ void blendOnCheckerboard(gmic_library::gmic_image<T> & img, const unsigned int a
     for (int y = 0; y < h; ++y) {
       for (int x = 0; x < w; ++x) {
         const unsigned int a = alphaValue(*alpha++);
-        *color = static_cast<T>((a * static_cast<unsigned int>(*color) + (255 - a) * checkerboardValue(x, y)) >> 8);
+        const unsigned int cValue = float2uchar_bounded(static_cast<float>(*color));
+        *color = static_cast<T>((a * cValue + (255 - a) * checkerboardValue(x, y)) / 255);
         ++color;
       }
     }
