@@ -300,14 +300,14 @@ void FiltersPresenter::applySearchCriterion(const QString & text)
   if (!_filtersView) {
     return;
   }
-  static QString previousText;
-  if (previousText.isEmpty()) { // Whatever the new text is
+  if (!_wasTreeFiltered) {
     _filtersView->preserveExpandedFolders();
   }
   QList<QString> keywords = text.split(QChar(' '), QT_SKIP_EMPTY_PARTS);
 
   rebuildFilterViewWithSelection(keywords);
-  if (text.isEmpty() && _filtersView->visibleTagColors().isEmpty()) {
+  const bool isFiltered = !(text.isEmpty() && _filtersView->visibleTagColors().isEmpty());
+  if (!isFiltered) {
     _filtersView->restoreExpandedFolders();
   } else {
     _filtersView->expandAll();
@@ -315,7 +315,7 @@ void FiltersPresenter::applySearchCriterion(const QString & text)
   if (!_currentFilter.hash.isEmpty()) {
     selectFilterFromHash(_currentFilter.hash, false);
   }
-  previousText = text;
+  _wasTreeFiltered = isFiltered;
 }
 
 void FiltersPresenter::selectFilterFromHash(QString hash, bool notify)

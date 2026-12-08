@@ -157,6 +157,7 @@ private:
   VisibleTagSelector * _visibleTagSelector;
   Filter _currentFilter;
   QString _errorMessage;
+  bool _wasTreeFiltered = false;
 };
 
 } // namespace GmicQt
